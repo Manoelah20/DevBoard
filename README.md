@@ -1,106 +1,78 @@
 # DevBoard
 
-Dashboard para organização e acompanhamento de projetos de desenvolvimento. Construído com Next.js 16, React 19, TypeScript e Tailwind CSS v4.
+Dashboard pessoal para organização e acompanhamento de projetos de desenvolvimento. Construído com Next.js 16, React 19, TypeScript e Tailwind CSS v4.
 
 ## Funcionalidades
 
-- **Gerenciamento de projetos**: Crie, edite, exclua e visualize projetos
-- **Status e progresso**: Acompanhe status (Planejado, Em andamento, Concluído, Pausado) e progresso (0-100%)
-- **Drag-and-drop**: Reordene projetos arrastando e soltando
-- **Filtros e busca**: Filtre por status e busque por nome/descrição
-- **Ordenação**: Ordene por data de criação, atualização, progresso ou nome
-- **Tema escuro/claro**: Alternância de tema com persistência no localStorage
-- **Persistência local**: Dados salvos no localStorage do navegador
-- **URL externa**: Adicione link para o projeto hospedado
-- **Design responsivo**: Funciona em desktop e mobile
+- Criar, editar, visualizar e excluir projetos
+- Página dedicada para cada projeto
+- Status: Planejado, Em andamento, Concluído e Pausado
+- Progresso de 0 a 100%
+- Busca por nome e descrição
+- Filtro por status
+- Ordenação por ordem personalizada, criação, atualização, progresso ou nome
+- Drag-and-drop disponível exclusivamente na ordem personalizada
+- Tema claro/escuro com persistência local
+- Persistência dos projetos no `localStorage`
+- URL externa opcional para o projeto publicado
+- Dashboard com indicadores de total, andamento, concluídos e progresso médio
+- Layout responsivo e componentes reutilizáveis
+- Validação de formulário e confirmações de ações destrutivas
 
 ## Tecnologias
 
-- **Framework**: Next.js 16 (App Router)
-- **UI**: React 19 + Tailwind CSS v4
-- **Drag-and-drop**: @dnd-kit/core, @dnd-kit/sortable
-- **Fontes**: Geist (Sans & Mono) via next/font
-- **Linting**: ESLint 9 com configuração Next.js
+- Next.js 16 (App Router)
+- React 19 + TypeScript
+- Tailwind CSS v4
+- `@dnd-kit` para drag-and-drop
+- Geist via `next/font`
+- ESLint 9
 
-## Como rodar
+## Rodando localmente
 
-### Pré-requisitos
-
-- Node.js 18+
-- npm, yarn, pnpm ou bun
-
-### Instalação
+Pré-requisitos: Node.js 18+ e npm.
 
 ```bash
-# Clonar o repositório
-git clone <url-do-repositorio>
-cd devboard
-
-# Instalar dependências
 npm install
-
-# Rodar em desenvolvimento
 npm run dev
 ```
 
-Acesse [http://localhost:3000](http://localhost:3000)
+Acesse `http://localhost:3000`.
 
-### Build de produção
+### Validação de produção
 
 ```bash
+npm run lint
 npm run build
 npm start
 ```
 
-### Lint
+## Arquitetura
 
-```bash
-npm run lint
+```text
+app/
+├── globals.css
+├── layout.tsx
+├── page.tsx
+└── projects/[id]/page.tsx
+
+components/
+├── ui/
+├── ProjectCard.tsx
+├── ProjectForm.tsx
+├── SortableProjectGrid.tsx
+└── ThemeToggle.tsx
+
+lib/
+├── ThemeContext.tsx
+├── types.ts
+└── useProjects.ts
 ```
 
-## Estrutura do projeto
+## Persistência
 
-```
-devboard/
-├── app/
-│   ├── globals.css          # Estilos globais + variáveis CSS (tema)
-│   ├── layout.tsx           # Layout raiz + ThemeProvider
-│   ├── page.tsx             # Dashboard principal (lista de projetos)
-│   └── projects/
-│       └── [id]/
-│           └── page.tsx     # Página de detalhes do projeto
-├── components/
-│   ├── ui/                  # Componentes base (Button, Input, Modal, etc.)
-│   ├── ProjectCard.tsx      # Card de projeto na grid
-│   ├── ProjectForm.tsx      # Modal de criação/edição
-│   ├── SortableProjectGrid.tsx # Grid com drag-and-drop
-│   └── ThemeToggle.tsx      # Botão de alternar tema
-├── lib/
-│   ├── ThemeContext.tsx     # Contexto de tema (dark/light)
-│   ├── types.ts             # Tipos TypeScript
-│   └── useProjects.ts       # Hook para gerenciar projetos (localStorage)
-└── public/                  # Assets estáticos
-```
-
-## Scripts disponíveis
-
-| Comando | Descrição |
-|---------|-----------|
-| `npm run dev` | Inicia servidor de desenvolvimento |
-| `npm run build` | Build de produção otimizado |
-| `npm run start` | Inicia servidor de produção |
-| `npm run lint` | Executa ESLint |
+O MVP usa `localStorage`, portanto os dados são específicos do navegador/dispositivo. Para uma versão multiusuário, a próxima evolução natural é adicionar autenticação e um banco de dados.
 
 ## Deploy
 
-O deploy mais simples é na **Vercel**:
-
-1. Conecte o repositório na Vercel
-2. O build é detectado automaticamente
-3. Deploy realizado a cada push na branch principal
-
-Outras opções: Netlify, Railway, Docker, VPS com Node.js.
-
-## Licença
-
-MIT
+O projeto é compatível com Vercel e outros ambientes que suportem Next.js 16.

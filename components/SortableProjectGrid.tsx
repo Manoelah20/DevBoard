@@ -7,7 +7,7 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
-  DragEndEvent,
+  type DragEndEvent,
 } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -21,65 +21,56 @@ import { ProjectCard } from "./ProjectCard";
 
 interface SortableProjectGridProps {
   projects: Project[];
+  onEdit: (project: Project) => void;
   onDelete: (id: string) => void;
   onReorder: (activeId: string, overId: string) => void;
 }
 
-function SortableProjectCard({ project, onDelete }: { project: Project; onDelete: (id: string) => void }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: project.id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  };
+function SortableProjectCard({
+  project,
+  onEdit,
+  onDelete,
+}: {
+  project: Project;
+  onEdit: (project: Project) => void;
+  onDelete: (id: string) => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: project.id });
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <ProjectCard project={project} onEdit={() => {}} onDelete={onDelete} />
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.5 : 1,
+      }}
+      {...attributes}
+      {...listeners}
+      className="touch-pan-y"
+    >
+      <ProjectCard project={project} onEdit={onEdit} onDelete={onDelete} />
     </div>
   );
 }
 
-export function SortableProjectGrid({ projects, onDelete, onReorder }: SortableProjectGridProps) {
+export function SortableProjectGrid({ projects, onEdit, onDelete, onReorder }: SortableProjectGridProps) {
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-    if (over && active.id !== over.id) {
-      onReorder(active.id as string, over.id as string);
-    }
+    if (over && active.id !== over.id) onReorder(String(active.id), String(over.id));
   };
 
   return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={closestCenter}
-      onDragEnd={handleDragEnd}
-    >
-      <SortableContext
-        items={projects.map((p) => p.id)}
-        strategy={verticalListSortingStrategy}
-      >
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <SortableContext items={projects.map((project) => project.id)} strategy={verticalListSortingStrategy}>
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {projects.map((project) => (
-            <SortableProjectCard key={project.id} project={project} onDelete={onDelete} />
+            <SortableProjectCard key={project.id} project={project} onEdit={onEdit} onDelete={onDelete} />
           ))}
         </div>
       </SortableContext>

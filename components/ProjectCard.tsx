@@ -1,5 +1,7 @@
 "use client";
 
+import type { KeyboardEvent, MouseEvent } from "react";
+import { useRouter } from "next/navigation";
 import type { Project } from "@/lib/types";
 import { Card } from "./ui/Card";
 import { Badge } from "./ui/Badge";
@@ -14,68 +16,76 @@ interface ProjectCardProps {
 }
 
 export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
+  const router = useRouter();
   const statusLabel = STATUS_LABELS[project.status];
   const badgeVariant = STATUS_BADGE_VARIANTS[project.status];
   const progressColor = STATUS_PROGRESS_COLORS[project.status];
-  const hasExternalUrl = !!project.url;
 
-  const handleEditClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (hasExternalUrl && project.url) {
-      window.open(project.url, "_blank", "noopener,noreferrer");
-    } else {
-      onEdit(project);
-    }
+  const openDetails = () => router.push(`/projects/${project.id}`);
+
+  const handleCardClick = (event: MouseEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest("button, a")) return;
+    openDetails();
   };
 
-  const handleCardClick = (e: React.MouseEvent) => {
-    if (hasExternalUrl) {
-      e.preventDefault();
-      if (project.url) {
-        window.open(project.url, "_blank", "noopener,noreferrer");
-      }
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openDetails();
     }
   };
 
   return (
-    <div className="block" onClick={handleCardClick}>
-      <Card className="p-5 animate-slide-up hover:shadow-lg transition-shadow cursor-pointer">
-        <div className="mb-4 flex items-start justify-between">
-          <h3 className="font-semibold">{project.name}</h3>
-          <Badge variant={badgeVariant}>{statusLabel}</Badge>
-        </div>
+    <Card
+      className="p-5 animate-slide-up hover:shadow-lg transition-shadow cursor-pointer focus-within:ring-2 focus-within:ring-accent/30"
+      onClick={handleCardClick}
+      role="link"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      aria-label={`Abrir detalhes do projeto ${project.name}`}
+    >
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <h3 className="font-semibold truncate">{project.name}</h3>
+        <Badge variant={badgeVariant}>{statusLabel}</Badge>
+      </div>
 
-        <p className="text-sm leading-6 text-fg-muted">{project.description}</p>
+      <p className="text-sm leading-6 text-fg-muted line-clamp-3 min-h-[4.5rem]">{project.description}</p>
 
-        <ProgressBar
-          value={project.progress}
-          color={progressColor}
-          showLabel
-          className="mt-5"
-        />
+      <ProgressBar value={project.progress} color={progressColor} showLabel className="mt-5" />
 
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleEditClick}
+      <div className="mt-4 flex items-center justify-end gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={(event) => {
+            event.stopPropagation();
+            onEdit(project);
+          }}
+        >
+          Editar
+        </Button>
+        {project.url && (
+          <a
+            href={project.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:bg-bg-hover"
+            onClick={(event) => event.stopPropagation()}
           >
-            {hasExternalUrl ? "Ver projeto" : "Editar"}
-          </Button>
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onDelete(project.id);
-            }}
-          >
-            Excluir
-          </Button>
-        </div>
-      </Card>
-    </div>
+            Abrir projeto ↗
+          </a>
+        )}
+        <Button
+          variant="danger"
+          size="sm"
+          onClick={(event) => {
+            event.stopPropagation();
+            onDelete(project.id);
+          }}
+        >
+          Excluir
+        </Button>
+      </div>
+    </Card>
   );
 }

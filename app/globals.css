@@ -54,7 +54,7 @@
   --color-fg-subtle: #6c727d;
 }
 
-.light {
+:root.light {
   --color-bg: #ffffff;
   --color-bg-elevated: #f8fafc;
   --color-bg-hover: #f1f5f9;

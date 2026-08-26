@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { Project, ProjectStatus } from "@/lib/types";
 import { Input } from "./ui/Input";
 import { Textarea } from "./ui/Textarea";
@@ -23,94 +23,107 @@ const STATUS_OPTIONS: { value: ProjectStatus; label: string }[] = [
   { value: "pausado", label: "Pausado" },
 ];
 
-function getInitialFormData(initialData: Partial<Project> | null) {
-  if (initialData) {
-    return {
-      name: initialData.name || "",
-      description: initialData.description || "",
-      status: (initialData.status as ProjectStatus) || "planejado",
-      progress: initialData.progress || 0,
-      url: initialData.url || "",
-    };
-  }
+type FormData = {
+  name: string;
+  description: string;
+  status: ProjectStatus;
+  progress: number;
+  url: string;
+};
+
+function getInitialFormData(initialData: Partial<Project> | null): FormData {
   return {
-    name: "",
-    description: "",
-    status: "planejado" as ProjectStatus,
-    progress: 0,
-    url: "",
+    name: initialData?.name ?? "",
+    description: initialData?.description ?? "",
+    status: initialData?.status ?? "planejado",
+    progress: initialData?.progress ?? 0,
+    url: initialData?.url ?? "",
   };
 }
 
-export function ProjectForm({
-  isOpen,
-  onClose,
-  onSubmit,
-  initialData,
-  isLoading = false,
-}: ProjectFormProps) {
-  const [formData, setFormData] = useState(() => getInitialFormData(initialData));
-  const [errors, setErrors] = useState<Partial<Record<keyof typeof formData, string>>>({});
+export function ProjectForm({ isOpen, onClose, onSubmit, initialData, isLoading = false }: ProjectFormProps) {
+  const [formData, setFormData] = useState<FormData>(() => getInitialFormData(initialData));
+  const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
+
+  useEffect(() => {
+    if (isOpen) {
+      setFormData(getInitialFormData(initialData));
+      setErrors({});
+    }
+  }, [initialData, isOpen]);
 
   const validate = () => {
-    const newErrors: Partial<Record<keyof typeof formData, string>> = {};
-    if (!formData.name.trim()) newErrors.name = "Nome é obrigatório";
-    if (formData.name.length > 100) newErrors.name = "Nome deve ter no máximo 100 caracteres";
-    if (formData.description.length > 500) newErrors.description = "Descrição deve ter no máximo 500 caracteres";
-    if (formData.progress < 0 || formData.progress > 100) newErrors.progress = "Progresso deve ser entre 0 e 100";
-    if (formData.url && formData.url.length > 200) newErrors.url = "URL deve ter no máximo 200 caracteres";
-    if (formData.url && !/^https?:\/\/.+/.test(formData.url)) newErrors.url = "URL deve começar com http:// ou https://";
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
+    const nextErrors: Partial<Record<keyof FormData, string>> = {};
+    const name = formData.name.trim();
+    const url = formData.url.trim();
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (validate()) {
-      onSubmit(formData);
-      onClose();
+    if (!name) nextErrors.name = "Nome é obrigatório";
+    else if (name.length > 100) nextErrors.name = "Nome deve ter no máximo 100 caracteres";
+
+    if (formData.description.length > 500) {
+      nextErrors.description = "Descrição deve ter no máximo 500 caracteres";
     }
+
+    if (formData.progress < 0 || formData.progress > 100) {
+      nextErrors.progress = "Progresso deve ser entre 0 e 100";
+    }
+
+    if (url.length > 200) nextErrors.url = "URL deve ter no máximo 200 caracteres";
+    else if (url && !/^https?:\/\/[^\s]+$/i.test(url)) {
+      nextErrors.url = "URL deve começar com http:// ou https://";
+    }
+
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
-  const handleChange = (field: keyof typeof formData, value: string | number) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!validate()) return;
+
+    onSubmit({
+      name: formData.name.trim(),
+      description: formData.description.trim(),
+      status: formData.status,
+      progress: Math.max(0, Math.min(100, formData.progress)),
+      url: formData.url.trim() || undefined,
+    });
+    onClose();
+  };
+
+  const handleChange = <K extends keyof FormData>(field: K, value: FormData[K]) => {
+    setFormData((current) => ({ ...current, [field]: value }));
+    if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
   };
 
   return (
-    <Modal
-      key={initialData?.id || "new"}
-      isOpen={isOpen}
-      onClose={onClose}
-      title={initialData ? "Editar projeto" : "Novo projeto"}
-      size="md"
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <Modal isOpen={isOpen} onClose={onClose} title={initialData ? "Editar projeto" : "Novo projeto"} size="md">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Input
           label="Nome do projeto"
           value={formData.name}
-          onChange={(e) => handleChange("name", e.target.value)}
+          onChange={(event) => handleChange("name", event.target.value)}
           error={errors.name}
           placeholder="Digite o nome do projeto"
           maxLength={100}
           autoFocus
+          required
         />
         <Textarea
           label="Descrição"
           value={formData.description}
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleChange("description", e.target.value)}
+          onChange={(event) => handleChange("description", event.target.value)}
           error={errors.description}
           placeholder="Descreva o projeto..."
           maxLength={500}
-          rows={3}
+          rows={4}
         />
         <div className="grid gap-4 md:grid-cols-2">
           <Select
             label="Status"
             value={formData.status}
-            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleChange("status", e.target.value as ProjectStatus)}
+            onChange={(event) => handleChange("status", event.target.value as ProjectStatus)}
             options={STATUS_OPTIONS}
-            placeholder="Selecione o status"
           />
           <div className="flex flex-col">
             <label htmlFor="progress" className="mb-1.5 block text-sm font-medium text-fg-muted">
@@ -122,32 +135,24 @@ export function ProjectForm({
               min={0}
               max={100}
               value={formData.progress}
-              onChange={(e) => handleChange("progress", Number(e.target.value))}
-              className="h-2 w-full appearance-none bg-zinc-800 rounded-full accent-emerald-500"
+              onChange={(event) => handleChange("progress", Number(event.target.value))}
+              className="h-2 w-full cursor-pointer appearance-none rounded-full bg-bg-hover accent-accent"
             />
-            {errors.progress && (
-              <p className="mt-1.5 text-sm text-red-400" role="alert">
-                {errors.progress}
-              </p>
-            )}
+            {errors.progress && <p className="mt-1.5 text-sm text-danger" role="alert">{errors.progress}</p>}
           </div>
         </div>
         <Input
           label="URL do projeto (opcional)"
           type="url"
           value={formData.url}
-          onChange={(e) => handleChange("url", e.target.value)}
+          onChange={(event) => handleChange("url", event.target.value)}
           error={errors.url}
           placeholder="https://exemplo.com"
           maxLength={200}
         />
         <ModalFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
-            Cancelar
-          </Button>
-          <Button type="submit" isLoading={isLoading}>
-            {initialData ? "Salvar alterações" : "Criar projeto"}
-          </Button>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>Cancelar</Button>
+          <Button type="submit" isLoading={isLoading}>{initialData ? "Salvar alterações" : "Criar projeto"}</Button>
         </ModalFooter>
       </form>
     </Modal>

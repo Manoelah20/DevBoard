@@ -40,37 +40,54 @@ const initialProjects: Project[] = [
 ];
 
 function generateId(): string {
-  return Date.now().toString(36) + Math.random().toString(36).substr(2);
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function normalizeProjects(projects: Project[]): Project[] {
+  return projects.map((project, index) => ({
+    ...project,
+    progress: Math.max(0, Math.min(100, Number(project.progress) || 0)),
+    order: index,
+  }));
 }
 
 function loadStoredProjects(): Project[] {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) return JSON.parse(stored);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(initialProjects));
-    return initialProjects;
-  } catch {
-    return initialProjects;
-  }
-}
+    if (!stored) {
+      const normalized = normalizeProjects(initialProjects);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      return normalized;
+    }
 
-function getNextOrder(projects: Project[]): number {
-  return projects.length > 0 ? Math.max(...projects.map((p) => p.order)) + 1 : 0;
+    const parsed: unknown = JSON.parse(stored);
+    if (!Array.isArray(parsed)) throw new Error("Invalid project storage");
+
+    return normalizeProjects(parsed as Project[]);
+  } catch {
+    return normalizeProjects(initialProjects);
+  }
 }
 
 export function useProjects() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     setProjects(loadStoredProjects());
     setIsLoaded(true);
   }, []);
 
-  const saveProjects = useCallback((newProjects: Project[]) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newProjects));
-    setProjects(newProjects);
+  const commitProjects = useCallback((updater: (current: Project[]) => Project[]) => {
+    setProjects((current) => {
+      const next = normalizeProjects(updater(current));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // The UI remains usable even if browser storage is unavailable/full.
+      }
+      return next;
+    });
   }, []);
 
   const addProject = useCallback(
@@ -79,62 +96,68 @@ export function useProjects() {
       const newProject: Project = {
         ...project,
         id: generateId(),
-        order: getNextOrder(projects),
+        order: projects.length,
         createdAt: now,
         updatedAt: now,
       };
-      saveProjects([...projects, newProject]);
+
+      commitProjects((current) => [...current, newProject]);
       return newProject;
     },
-    [projects, saveProjects]
+    [commitProjects, projects.length]
   );
 
   const updateProject = useCallback(
     (id: string, updates: Partial<Omit<Project, "id" | "createdAt">>) => {
-      saveProjects(
-        projects.map((p) =>
-          p.id === id ? { ...p, ...updates, updatedAt: new Date().toISOString() } : p
+      commitProjects((current) =>
+        current.map((project) =>
+          project.id === id
+            ? {
+                ...project,
+                ...updates,
+                progress:
+                  updates.progress === undefined
+                    ? project.progress
+                    : Math.max(0, Math.min(100, Number(updates.progress) || 0)),
+                updatedAt: new Date().toISOString(),
+              }
+            : project
         )
       );
     },
-    [projects, saveProjects]
+    [commitProjects]
   );
 
   const deleteProject = useCallback(
     (id: string) => {
-      saveProjects(projects.filter((p) => p.id !== id));
+      commitProjects((current) => current.filter((project) => project.id !== id));
     },
-    [projects, saveProjects]
+    [commitProjects]
   );
 
   const reorderProjects = useCallback(
     (activeId: string, overId: string) => {
-      const activeIndex = projects.findIndex((p) => p.id === activeId);
-      const overIndex = projects.findIndex((p) => p.id === overId);
+      commitProjects((current) => {
+        const activeIndex = current.findIndex((project) => project.id === activeId);
+        const overIndex = current.findIndex((project) => project.id === overId);
+        if (activeIndex === -1 || overIndex === -1 || activeIndex === overIndex) return current;
 
-      if (activeIndex === -1 || overIndex === -1) return;
-
-      const newProjects = [...projects];
-      const [activeProject] = newProjects.splice(activeIndex, 1);
-      newProjects.splice(overIndex, 0, activeProject);
-
-      const reordered = newProjects.map((p, index) => ({ ...p, order: index }));
-      saveProjects(reordered);
+        const next = [...current];
+        const [activeProject] = next.splice(activeIndex, 1);
+        next.splice(overIndex, 0, activeProject);
+        return next;
+      });
     },
-    [projects, saveProjects]
+    [commitProjects]
   );
 
   const updateProgress = useCallback(
-    (id: string, progress: number) => {
-      updateProject(id, { progress: Math.max(0, Math.min(100, progress)) });
-    },
+    (id: string, progress: number) => updateProject(id, { progress }),
     [updateProject]
   );
 
   const updateStatus = useCallback(
-    (id: string, status: ProjectStatus) => {
-      updateProject(id, { status });
-    },
+    (id: string, status: ProjectStatus) => updateProject(id, { status }),
     [updateProject]
   );
 
