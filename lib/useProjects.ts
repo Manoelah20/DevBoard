@@ -43,8 +43,7 @@ function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substr(2);
 }
 
-function getStoredProjects(): Project[] {
-  if (typeof window === "undefined") return initialProjects;
+function loadStoredProjects(): Project[] {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) return JSON.parse(stored);
@@ -60,7 +59,7 @@ function getNextOrder(projects: Project[]): number {
 }
 
 export function useProjects() {
-  const [projects, setProjects] = useState<Project[]>(() => getStoredProjects());
+  const [projects, setProjects] = useState<Project[]>(() => loadStoredProjects());
   const [isLoaded] = useState(true);
 
   const saveProjects = useCallback((newProjects: Project[]) => {

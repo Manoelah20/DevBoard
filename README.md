@@ -1,36 +1,106 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DevBoard
 
-## Getting Started
+Dashboard para organização e acompanhamento de projetos de desenvolvimento. Construído com Next.js 16, React 19, TypeScript e Tailwind CSS v4.
 
-First, run the development server:
+## Funcionalidades
+
+- **Gerenciamento de projetos**: Crie, edite, exclua e visualize projetos
+- **Status e progresso**: Acompanhe status (Planejado, Em andamento, Concluído, Pausado) e progresso (0-100%)
+- **Drag-and-drop**: Reordene projetos arrastando e soltando
+- **Filtros e busca**: Filtre por status e busque por nome/descrição
+- **Ordenação**: Ordene por data de criação, atualização, progresso ou nome
+- **Tema escuro/claro**: Alternância de tema com persistência no localStorage
+- **Persistência local**: Dados salvos no localStorage do navegador
+- **URL externa**: Adicione link para o projeto hospedado
+- **Design responsivo**: Funciona em desktop e mobile
+
+## Tecnologias
+
+- **Framework**: Next.js 16 (App Router)
+- **UI**: React 19 + Tailwind CSS v4
+- **Drag-and-drop**: @dnd-kit/core, @dnd-kit/sortable
+- **Fontes**: Geist (Sans & Mono) via next/font
+- **Linting**: ESLint 9 com configuração Next.js
+
+## Como rodar
+
+### Pré-requisitos
+
+- Node.js 18+
+- npm, yarn, pnpm ou bun
+
+### Instalação
 
 ```bash
+# Clonar o repositório
+git clone <url-do-repositorio>
+cd devboard
+
+# Instalar dependências
+npm install
+
+# Rodar em desenvolvimento
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Acesse [http://localhost:3000](http://localhost:3000)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Build de produção
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm start
+```
 
-## Learn More
+### Lint
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run lint
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Estrutura do projeto
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+devboard/
+├── app/
+│   ├── globals.css          # Estilos globais + variáveis CSS (tema)
+│   ├── layout.tsx           # Layout raiz + ThemeProvider
+│   ├── page.tsx             # Dashboard principal (lista de projetos)
+│   └── projects/
+│       └── [id]/
+│           └── page.tsx     # Página de detalhes do projeto
+├── components/
+│   ├── ui/                  # Componentes base (Button, Input, Modal, etc.)
+│   ├── ProjectCard.tsx      # Card de projeto na grid
+│   ├── ProjectForm.tsx      # Modal de criação/edição
+│   ├── SortableProjectGrid.tsx # Grid com drag-and-drop
+│   └── ThemeToggle.tsx      # Botão de alternar tema
+├── lib/
+│   ├── ThemeContext.tsx     # Contexto de tema (dark/light)
+│   ├── types.ts             # Tipos TypeScript
+│   └── useProjects.ts       # Hook para gerenciar projetos (localStorage)
+└── public/                  # Assets estáticos
+```
 
-## Deploy on Vercel
+## Scripts disponíveis
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Comando | Descrição |
+|---------|-----------|
+| `npm run dev` | Inicia servidor de desenvolvimento |
+| `npm run build` | Build de produção otimizado |
+| `npm run start` | Inicia servidor de produção |
+| `npm run lint` | Executa ESLint |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy
+
+O deploy mais simples é na **Vercel**:
+
+1. Conecte o repositório na Vercel
+2. O build é detectado automaticamente
+3. Deploy realizado a cada push na branch principal
+
+Outras opções: Netlify, Railway, Docker, VPS com Node.js.
+
+## Licença
+
+MIT
