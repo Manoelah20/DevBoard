@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import type { Project, ProjectStatus } from "./types";
 
 const STORAGE_KEY = "devboard-projects";
@@ -59,8 +59,14 @@ function getNextOrder(projects: Project[]): number {
 }
 
 export function useProjects() {
-  const [projects, setProjects] = useState<Project[]>(() => loadStoredProjects());
-  const [isLoaded] = useState(true);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => {
+    setProjects(loadStoredProjects());
+    setIsLoaded(true);
+  }, []);
 
   const saveProjects = useCallback((newProjects: Project[]) => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newProjects));
